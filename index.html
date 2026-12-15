@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>林火守夜 · 伐木守营生存战</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&family=ZCOOL+XiaoWei&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div id="app">
+      <div id="game-container"></div>
+
+      <!-- In-Game HUD -->
+      <div id="hud" class="hud hidden">
+        <!-- Top Left: Vitals & Timber Ledger -->
+        <div class="hud-panel hud-top-left">
+          <div class="vital-row">
+            <span class="vital-label">
+              <svg class="ui-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M10 2.5C10 2.5 14.5 6.4 14.5 11a4.5 4.5 0 1 1-9 0c0-2 1-3.8 2.2-5 0 1.4.8 2.2 1.5 2.4-.2-1.8.8-4.4.8-5.9Z" />
+              </svg>
+              中心营地
+            </span>
+            <div class="bar-track">
+              <div id="base-hp-fill" class="bar-fill base-fill" style="width: 100%"></div>
+              <span id="base-hp-text" class="bar-text">500 / 500</span>
+            </div>
+            <span id="base-lv-badge" class="status-tag">Lv.1</span>
+          </div>
+
+          <div class="vital-row">
+            <span class="vital-label">
+              <svg class="ui-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M10 17s-6.5-4.1-6.5-8.7A3.8 3.8 0 0 1 10 5.6a3.8 3.8 0 0 1 6.5 2.7C16.5 12.9 10 17 10 17Z" />
+              </svg>
+              守夜人
+            </span>
+            <div class="bar-track">
+              <div id="player-hp-fill" class="bar-fill hero-fill" style="width: 100%"></div>
+              <span id="player-hp-text" class="bar-text">120 / 120</span>
+            </div>
+            <span id="dash-badge" class="status-tag dash-ready">冲刺就绪</span>
+          </div>
+
+          <div class="ledger-strip">
+            <div class="ledger-item ledger-wood">
+              <svg class="ui-icon accent-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2.5" y="6.5" width="15" height="7" rx="3.2" />
+                <ellipse cx="14.5" cy="10" rx="1.8" ry="3.2" />
+              </svg>
+              <span class="ledger-label">木材</span>
+              <strong id="wood-count" class="ledger-val wood-val">14</strong>
+            </div>
+            <div class="ledger-divider"></div>
+            <div class="ledger-item">
+              <span class="ledger-label">击杀</span>
+              <strong id="kill-count" class="ledger-val">0</strong>
+            </div>
+            <div class="ledger-divider"></div>
+            <div class="ledger-item">
+              <span class="ledger-label">伐木</span>
+              <strong id="chop-count" class="ledger-val">0</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- Top Center: Sundial Clock & Boss Frame -->
+        <div class="hud-top-center">
+          <div id="clock-card" class="clock-card phase-day">
+            <div class="clock-top">
+              <span id="day-label" class="day-label">第 1 / 5 天</span>
+              <span id="phase-badge" class="phase-badge">
+                <span class="phase-dot"></span>
+                <span id="phase-text">白昼伐木</span>
+              </span>
+              <span id="clock-time" class="clock-time">45s</span>
+            </div>
+            <div class="clock-track">
+              <div id="clock-progress-fill" class="clock-fill" style="width: 100%"></div>
+            </div>
+            <div id="direction-hint" class="direction-hint">今晚主攻方向：东侧</div>
+          </div>
+
+          <!-- Boss HP Bar (Night 5) -->
+          <div id="boss-bar" class="boss-bar hidden">
+            <div class="boss-header">
+              <span class="boss-title">
+                <svg class="ui-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 15 4.5 6l4 3.5L10 4l1.5 5.5 4-3.5L17 15H3Z" />
+                </svg>
+                腐朽尸王 · 终局领主
+              </span>
+              <span id="boss-hp-text" class="boss-hp-text">2200 / 2200</span>
+            </div>
+            <div class="boss-track">
+              <div id="boss-hp-fill" class="boss-fill" style="width: 100%"></div>
+            </div>
+            <div id="boss-overtime-tag" class="boss-overtime-tag hidden">决死黎明 · 斩杀尸王迎来日出</div>
+          </div>
+        </div>
+
+        <!-- Top Right: Quiet Toolbar -->
+        <div class="hud-top-right">
+          <div id="difficulty-pill" class="diff-pill">标准守夜</div>
+          <button id="btn-mute" class="icon-btn" title="开关音效 (M)" aria-label="开关音效">
+            <svg id="icon-sound-on" class="ui-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3.5 8h3l4.5-3.8v11.6L6.5 12h-3V8Z" />
+              <path d="M14 7.5a3.5 3.5 0 0 1 0 5M16.2 5.3a6.5 6.5 0 0 1 0 9.4" />
+            </svg>
+            <svg id="icon-sound-off" class="ui-icon hidden" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3.5 8h3l4.5-3.8v11.6L6.5 12h-3V8Z" />
+              <path d="m13.5 8 4 4m0-4-4 4" />
+            </svg>
+          </button>
+          <button id="btn-pause" class="icon-btn" title="暂停菜单 (ESC)" aria-label="暂停菜单">
+            <svg class="ui-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+              <path d="M7.5 5v10M12.5 5v10" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Bottom Left: Weapon Plaque & Keybinds -->
+        <div class="hud-panel hud-bottom-left">
+          <div class="weapon-plaque">
+            <div id="weapon-rarity-bar" class="weapon-rarity-bar rarity-1"></div>
+            <div class="weapon-emblem-box">
+              <svg class="weapon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M5 19 15 9" />
+                <path d="M12.5 6.5c2.8-2.2 6.2-1.8 7.5-.5-.6 3.5-2.6 6-5.5 6.8l-2-6.3Z" />
+              </svg>
+            </div>
+            <div class="weapon-info">
+              <div class="weapon-title-row">
+                <span id="weapon-name" class="weapon-name">生锈手斧</span>
+                <span id="weapon-rarity-tag" class="weapon-rarity-tag rarity-text-1">普通</span>
+              </div>
+              <div id="weapon-stats" class="weapon-stats">攻击 24 · 伐木 24 · 1把环绕 · 0.9圈/s</div>
+              <div id="weapon-special" class="weapon-special">单斧绕身旋转，靠近树木与僵尸自动劈砍</div>
+            </div>
+          </div>
+          <div class="controls-bar">
+            <span><kbd>WASD</kbd> 移动</span>
+            <span><kbd>Space</kbd> 冲刺</span>
+            <span>环绕武器自动旋砍 / 踩圈激活防线</span>
+            <span><kbd>ESC</kbd> 暂停</span>
+          </div>
+        </div>
+
+        <!-- Bottom Center: Same-Tier Weapon Swap Prompt -->
+        <div id="swap-card" class="swap-card hidden">
+          <div class="swap-header">
+            <span>发现同阶特色武器</span>
+            <span class="swap-keys"><kbd>E</kbd> 替换装备 <span class="sep">/</span> <kbd>Q</kbd> 分解换木</span>
+          </div>
+          <div class="swap-columns">
+            <div class="swap-col current">
+              <div class="swap-col-tag">当前持有</div>
+              <div id="swap-cur-name" class="swap-weapon-name">双刃重战斧</div>
+              <div id="swap-cur-stats" class="swap-weapon-stats"></div>
+              <div id="swap-cur-desc" class="swap-weapon-desc"></div>
+            </div>
+            <div class="swap-arrow">⇄</div>
+            <div class="swap-col candidate">
+              <div class="swap-col-tag">地面新装</div>
+              <div id="swap-new-name" class="swap-weapon-name">寒霜战斧</div>
+              <div id="swap-new-stats" class="swap-weapon-stats"></div>
+              <div id="swap-new-desc" class="swap-weapon-desc"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Respawn Notice -->
+        <div id="respawn-overlay" class="respawn-overlay hidden">
+          <div class="respawn-box">
+            <div class="respawn-title">守夜人已倒下</div>
+            <div class="respawn-sub">正在中心营地篝火旁重整旗鼓 <strong id="respawn-timer">5.0s</strong></div>
+          </div>
+        </div>
+
+        <!-- Quiet Event Toast -->
+        <div id="toast-banner" class="toast-banner hidden"></div>
+      </div>
+
+      <!-- Full-Bleed Painted Title Screen -->
+      <div id="title-overlay" class="title-screen">
+        <div class="title-backdrop"></div>
+        <div class="title-scrim"></div>
+        <div class="title-content">
+          <div class="title-panel">
+            <h1 class="game-title">林火守夜</h1>
+            <p class="game-lead">
+              白昼深入松林砍树攒材、爆出高阶战斧；踏上营地四周的固定阵位立起围墙、箭塔与地刺，撑过五夜斩杀腐朽尸王。
+            </p>
+
+            <ul class="brief-list">
+              <li>
+                <svg class="ui-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M10 3 5 10h3l-3 5h10l-3-5h3L10 3Z" />
+                  <path d="M10 15v2.5" />
+                </svg>
+                <span><strong>外圈古树高回报</strong> — 松树 → 橡树 → 灵光古树，越远木多且神装爆率更高</span>
+              </li>
+              <li>
+                <svg class="ui-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M10 2.5 16.5 5v4.8c0 3.7-2.6 6.7-6.5 7.7-3.9-1-6.5-4-6.5-7.7V5L10 2.5Z" />
+                </svg>
+                <span><strong>站圈 0.8s 激活防线</strong> — 围墙、连弩塔、地刺固定点位，昼夜皆可激活与修缮</span>
+              </li>
+              <li>
+                <svg class="ui-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M4 16 14 6" />
+                  <path d="M11 4.5c2.2-1.6 4.8-1.2 5.8-.3-.5 2.7-2 4.6-4.2 5.2L11 4.5Z" />
+                </svg>
+                <span><strong>环绕武器旋砍</strong> — <kbd>WASD</kbd> 移动、<kbd>Space</kbd> 冲刺，武器绕身自动旋转砍树与斩尸，高阶可叠加至 4 把</span>
+              </li>
+            </ul>
+
+            <div class="difficulty-switch" role="radiogroup" aria-label="难度选择">
+              <button id="diff-normal" class="diff-option active" data-diff="normal">
+                <span class="diff-name">标准守夜</span>
+                <span class="diff-meta">白昼 45s · 暗夜 60s</span>
+              </button>
+              <button id="diff-hard" class="diff-option" data-diff="hard">
+                <span class="diff-name">困难血月</span>
+                <span class="diff-meta">尸潮强化 · 极限防守</span>
+              </button>
+            </div>
+
+            <button id="btn-start" class="primary-btn">开始守夜</button>
+
+            <div id="best-record-box" class="best-record-box"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pause Overlay -->
+      <div id="pause-overlay" class="modal-overlay hidden">
+        <div class="modal-card">
+          <h2>守夜已暂停</h2>
+          <p class="modal-sub">按 <kbd>ESC</kbd> 返回战场</p>
+          <div class="modal-actions">
+            <button id="btn-resume" class="primary-btn">继续守夜</button>
+            <button id="btn-restart-pause" class="secondary-btn">重新开局</button>
+            <button id="btn-back-title-pause" class="ghost-btn">返回标题</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- End Summary Overlay -->
+      <div id="end-overlay" class="modal-overlay hidden">
+        <div class="modal-card end-card">
+          <div id="end-badge" class="end-badge">破晓降临</div>
+          <h2 id="end-title">成功守住五夜</h2>
+          <p id="end-subtitle" class="modal-sub">晨光驱散了森林的最后一缕腐雾，中心营地的篝火依然明亮。</p>
+
+          <div id="end-stats-grid" class="end-stats-grid"></div>
+          <div id="end-best-note" class="end-best-note hidden">刷新历史最佳战绩</div>
+
+          <div class="modal-actions">
+            <button id="btn-play-again" class="primary-btn">再来一局</button>
+            <button id="btn-back-title-end" class="secondary-btn">返回标题</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
